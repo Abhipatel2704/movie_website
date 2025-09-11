@@ -1,0 +1,73 @@
+{% extends 'movie_search/base.html' %} {% load static %} {% block content %}
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h1>{{ watchlist.name }}</h1>
+            {% if watchlist.description %}
+                <p class="text-muted">{{ watchlist.description }}</p>
+            {% endif %}
+            <p class="text-muted">
+                <i class="bi bi-film"></i>
+                <span id="movie-count">{{ items.count }}</span>
+                movie{{ items.count|pluralize }}
+                {% if watchlist.is_public %}
+                    <span class="badge bg-success ms-2">Public</span>
+                {% else %}
+                    <span class="badge bg-secondary ms-2">Private</span>
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'edit_watchlist' watchlist.id %}" class="btn btn-outline-primary">
+                <i class="bi bi-pencil"></i> Edit
+            </a>
+            <a href="{% url 'delete_watchlist' watchlist.id %}" class="btn btn-outline-danger">
+                <i class="bi bi-trash"></i> Delete
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% for item in items %}
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2" id="wl-card-{{ item.imdb_id }}">
+            <div class="card movie-card h-100 border-0 shadow-sm">
+                <a href="{% url 'movie_detail' imdb_id=item.imdb_id %}" class="text-decoration-none">
+                    <img src="{{ item.movie_data.Poster }}" class="card-img-top" alt="{{ item.movie_data.Title }}"
+                        onerror="this.onerror=null;this.src='https://placehold.co/500x750/343a40/ffffff?text={{ item.movie_data.Title|urlencode }}';">
+                    <div class="card-body">
+                        <h6 class="card-title text-white fw-bold">{{ item.movie_data.Title }}</h6>
+                        <p class="card-text text-muted">{{ item.movie_data.Year }}</p>
+                        {% if item.notes %}
+                            <p class="card-text small text-muted">{{ item.notes|truncatechars:50 }}</p>
+                        {% endif %}
+                    </div>
+                </a>
+                <div class="card-footer bg-transparent border-0">
+                    {% if request.user == watchlist.user %}
+                    <form method="post" class="remove-watchlist-item" data-watchlist-id="{{ watchlist.id }}" data-imdb-id="{{ item.imdb_id }}" action="{% url 'remove_from_watchlist' watchlist.id item.imdb_id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                            <i class="bi bi-x-circle"></i> Remove
+                        </button>
+                    </form>
+                    {% else %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100" disabled title="You can only modify your own watchlists.">
+                        <i class="bi bi-x-circle"></i> Remove
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="bi bi-film display-1 text-muted"></i>
+                <h3 class="text-muted mt-3">No movies in this watchlist yet</h3>
+                <p class="text-muted">Start adding movies to build your collection!</p>
+                <a href="{% url 'home' %}" class="btn btn-primary">Browse Movies</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

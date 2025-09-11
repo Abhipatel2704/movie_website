@@ -1,0 +1,186 @@
+{% extends 'movie_search/base.html' %} {% load static %} {% block content %}
+<div class="container mt-5">
+  <div class="d-flex align-items-center mb-4">
+    {% comment %} <i class="bi bi-person-circle fs-1 me-3"></i> {% endcomment %}
+    <img
+      src="{% if profile.avatar %}{{ profile.avatar.url }}{% else %}https://placehold.co/200x200/1f2937/ffffff?text={{ user.username|urlencode }}{% endif %}"
+      alt="{{ user.username }}'s Profile Picture"
+      class="rounded-circle"
+      width="100"
+      height="100"
+    />
+    <div>
+      <h1 class="mb-0">
+        {% if user.first_name or user.last_name %}
+          {{ user.first_name }} {{ user.last_name }}
+        {% else %}
+          {{ user.username }}
+        {% endif %}
+      </h1>
+      <p class="text-muted mb-0">{{ user.email }}</p>
+    </div>
+    <div class="ms-auto">
+      <a href="{% url 'edit_profile' %}" class="btn btn-outline-primary">
+        <i class="bi bi-pencil"></i> Edit Profile
+      </a>
+    </div>
+  </div>
+
+  <!-- Profile Information -->
+  {% if profile.bio or profile.location or profile.favorite_genres %}
+  <div class="card mb-4">
+    <div class="card-body">
+      {% if profile.bio %}
+      <p><strong>Bio:</strong> {{ profile.bio }}</p>
+      {% endif %} {% if profile.location %}
+      <p><strong>Location:</strong> {{ profile.location }}</p>
+      {% endif %} {% if profile.favorite_genres %}
+      <p><strong>Favorite Genres:</strong> {{ profile.favorite_genres }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <hr />
+
+  <!-- Watchlists Section -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="category-title mb-0">My Watchlists</h2>
+    <div>
+      <a href="{% url 'create_watchlist' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Create New
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-5">
+    {% for watchlist in watchlists %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <h5 class="card-title">{{ watchlist.name }}</h5>
+            {% if watchlist.is_public %}
+            <span class="badge bg-success">Public</span>
+            {% else %}
+            <span class="badge bg-secondary">Private</span>
+            {% endif %}
+          </div>
+
+          {% if watchlist.description %}
+          <p class="card-text text-muted">
+            {{ watchlist.description|truncatechars:100 }}
+          </p>
+          {% endif %}
+
+          <p class="text-muted">
+            <i class="bi bi-film"></i> {{ watchlist.items.count }} movie{{
+            watchlist.items.count|pluralize }}
+          </p>
+
+          <div class="d-flex gap-2">
+            <a
+              href="{% url 'watchlist_detail' watchlist.id %}"
+              class="btn btn-sm btn-outline-primary"
+            >
+              <i class="bi bi-eye"></i> View
+            </a>
+            <a
+              href="{% url 'edit_watchlist' watchlist.id %}"
+              class="btn btn-sm btn-outline-secondary"
+            >
+              <i class="bi bi-pencil"></i> Edit
+            </a>
+            <a
+              href="{% url 'delete_watchlist' watchlist.id %}"
+              class="btn btn-sm btn-outline-danger"
+            >
+              <i class="bi bi-trash"></i> Delete
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="text-center py-5">
+        <i class="bi bi-film display-1 text-muted"></i>
+        <h3 class="text-muted mt-3">No watchlists yet</h3>
+        <p class="text-muted">
+          Create your first watchlist or use the automatic generation features!
+        </p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <hr />
+
+  <!-- Favorites Section -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="category-title mb-0">My Favorite Movies</h2>
+  </div>
+
+  <div class="row g-4">
+    {% for fav in favorites %}
+    <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+      <div class="card movie-card h-100 border-0 shadow-sm">
+        <a
+          href="{% url 'movie_detail' imdb_id=fav.imdb_id %}"
+          class="text-decoration-none"
+        >
+          <img
+            src="{{ fav.movie_data.Poster }}"
+            class="card-img-top"
+            alt="{{ fav.movie_data.Title }}"
+            onerror="this.onerror=null;this.src='https://placehold.co/500x750/343a40/ffffff?text={{ fav.movie_data.Title|urlencode }}';"
+          />
+          <div class="card-body">
+            <h6 class="card-title text-white fw-bold">
+              {{ fav.movie_data.Title }}
+            </h6>
+            <small class="text-muted">{{ fav.movie_data.Year }}</small>
+          </div>
+        </a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="text-center py-5">
+        <i class="bi bi-heart display-1 text-muted"></i>
+        <h3 class="text-muted mt-3">No favorites yet</h3>
+        <p class="text-muted">
+          Start adding movies to your favorites to see them here!
+        </p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  function generateWatchlist(type) {
+    fetch("{% url 'generate_watchlist' %}", {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": "{{ csrf_token }}",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: `type=${type}`,
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.status === "success") {
+          alert(data.message);
+          location.reload();
+        } else {
+          alert(data.message || "Error generating watchlist");
+        }
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+        alert("Error generating watchlist");
+      });
+  }
+</script>
+{% endblock %}

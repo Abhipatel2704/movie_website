@@ -1,0 +1,20 @@
+{% comment %} Reusable movie card component {% endcomment %}
+<div class="col-6 col-md-4 col-lg-3 col-xl-2">
+  <div class="card movie-card h-100 border-0 shadow-sm">
+    <a
+      href="{% url 'movie_detail' imdb_id=movie.imdbID %}"
+      class="text-decoration-none"
+    >
+      <img
+        src="{{ movie.Poster }}"
+        class="card-img-top"
+        alt="{{ movie.Title }}"
+        onerror="this.onerror=null;this.src='https://placehold.co/500x750/343a40/ffffff?text={{ movie.Title|urlencode }}';"
+      />
+      <div class="card-body">
+        <h6 class="card-title text-white fw-bold">{{ movie.Title }}</h6>
+        <p class="card-text text-muted">{{ movie.Year }}</p>
+      </div>
+    </a>
+  </div>
+</div>
